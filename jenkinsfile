@@ -7,41 +7,40 @@ pipeline {
         maven 'maven3'
     }
 
-    environment {
-        DOCKER_REPO = 'mallak0904/mallak'
-        IMAGE_TAG = '1.0'
-    }
-
     stages {
 
         stage('Checkout') {
             steps {
-                git branch: 'main',
-                    url: 'https://github.com/Mallikarjun-0904/demo1'
+                echo 'Fetching source code from GitHub'
+                checkout scm
             }
         }
 
         stage('Build') {
             steps {
+                echo 'Compiling Maven project'
                 bat 'mvn clean compile'
             }
         }
 
-        stage('Unit Tests') {
+        stage('Unit Testing') {
             steps {
+                echo 'Running JUnit tests'
                 bat 'mvn test'
             }
         }
 
         stage('Package') {
             steps {
+                echo 'Creating JAR file'
                 bat 'mvn package'
             }
         }
 
         stage('Docker Build') {
             steps {
-                bat 'docker build -t %DOCKER_REPO%:%IMAGE_TAG% .'
+                echo 'Building Docker image'
+                bat 'docker build -t mallak0904/mallak:1.0 .'
             }
         }
 
@@ -52,10 +51,8 @@ pipeline {
                     usernameVariable: 'DOCKER_USER',
                     passwordVariable: 'DOCKER_PASS'
                 )]) {
-                    bat '''
-                        echo %DOCKER_PASS% | docker login -u %DOCKER_USER% --password-stdin
-                        docker push %DOCKER_REPO%:%IMAGE_TAG%
-                    '''
+                    bat 'echo %DOCKER_PASS% | docker login -u %DOCKER_USER% --password-stdin'
+                    bat 'docker push mallak0904/mallak:1.0'
                 }
             }
         }
@@ -63,21 +60,25 @@ pipeline {
 
     post {
         always {
-            junit testResults: 'target/surefire-reports/*.xml',
-                allowEmptyResults: true
+            echo 'Publishing JUnit test results'
 
-            archiveArtifacts artifacts: 'target/*.jar',
-                allowEmptyArchive: true
+            junit allowEmptyResults: true,
+                  testResults: '**/target/surefire-reports/*.xml'
+
+            echo 'Archiving JAR file'
+
+            archiveArtifacts artifacts: 'target/demo-0.0.1-SNAPSHOT.jar',
+                             allowEmptyArchive: true
 
             bat 'docker logout'
         }
 
         success {
-            echo 'Maven build and Docker image push completed successfully!'
+            echo 'Pipeline completed successfully!'
         }
 
         failure {
-            echo 'Pipeline failed. Check Jenkins Console Output.'
+            echo 'Pipeline failed. Check Console Output.'
         }
     }
 }
