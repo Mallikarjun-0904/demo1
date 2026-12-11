@@ -1,0 +1,61 @@
+
+pipeline {
+    agent any
+
+    tools {
+        jdk 'jdk25'
+        maven 'maven3'
+    }
+
+    stages {
+
+        stage('Checkout') {
+            steps {
+                git branch: 'main',
+                    url: 'https://github.com/Mallikarjun-0904/demo1'
+            }
+        }
+
+        stage('Build') {
+            steps {
+                bat 'mvn clean compile'
+            }
+        }
+
+        stage('Unit Tests') {
+            steps {
+                bat 'mvn test'
+            }
+        }
+
+        stage('Package') {
+            steps {
+                bat 'mvn package'
+            }
+        }
+
+        stage('Docker Build') {
+            steps {
+                bat 'docker build -t demo:1.0 .'
+            }
+        }
+    }
+
+    post {
+        always {
+            junit testResults: 'target/surefire-reports/*.xml',
+                allowEmptyResults: true
+
+            archiveArtifacts artifacts: 'target/*.jar',
+                allowEmptyArchive: true
+        }
+
+        success {
+            echo 'Maven and Docker build completed successfully'
+        }
+
+        failure {
+            echo 'Build failed. Check Console Output'
+        }
+    }
+}
