@@ -7,6 +7,11 @@ pipeline {
         maven 'maven3'
     }
 
+    environment {
+        DOCKER_REPO = 'mallikarjun0904/mallak'
+        IMAGE_TAG = '1.0'
+    }
+
     stages {
 
         stage('Checkout') {
@@ -36,7 +41,22 @@ pipeline {
 
         stage('Docker Build') {
             steps {
-                bat 'docker build -t demo:1.0 .'
+                bat 'docker build -t %DOCKER_REPO%:%IMAGE_TAG% .'
+            }
+        }
+
+        stage('Docker Push') {
+            steps {
+                withCredentials([usernamePassword(
+                    credentialsId: 'docker',
+                    usernameVariable: 'DOCKER_USER',
+                    passwordVariable: 'DOCKER_PASS'
+                )]) {
+                    bat '''
+                        echo %DOCKER_PASS% | docker login -u %DOCKER_USER% --password-stdin
+                        docker push %DOCKER_REPO%:%IMAGE_TAG%
+                    '''
+                }
             }
         }
     }
@@ -48,14 +68,16 @@ pipeline {
 
             archiveArtifacts artifacts: 'target/*.jar',
                 allowEmptyArchive: true
+
+            bat 'docker logout'
         }
 
         success {
-            echo 'Maven and Docker build completed successfully'
+            echo 'Maven build and Docker image push completed successfully!'
         }
 
         failure {
-            echo 'Build failed. Check Console Output'
+            echo 'Pipeline failed. Check Jenkins Console Output.'
         }
     }
 }
