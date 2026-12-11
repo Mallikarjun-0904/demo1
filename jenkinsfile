@@ -8,7 +8,7 @@ pipeline {
     }
 
     environment {
-        DOCKER_REPO = 'mallikarjun0904/mallak'
+        DOCKER_REPO = 'mallak0904/mallak'
         IMAGE_TAG = '1.0'
     }
 
